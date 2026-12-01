@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>技能迁移看板 · C3C</title>
+<style>
+:root{--bg:#0f1117;--card:#171a23;--line:#262b38;--fg:#e6e8ee;--dim:#8b93a7;--acc:#4f8cff;--ok:#3ecf8e;--warn:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+header{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:17px;margin:0;font-weight:600}
+.sub{color:var(--dim);font-size:12px}
+.badge{margin-left:auto;padding:4px 10px;border-radius:999px;background:rgba(255,176,32,.15);color:var(--warn);font-size:12px;font-weight:600}
+.badge.done{background:rgba(62,207,142,.15);color:var(--ok)}
+nav{display:flex;gap:4px;padding:12px 24px 0;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--dim);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+nav button.on{background:var(--card);border-color:var(--line);color:var(--fg)}
+main{padding:20px 24px 60px;max-width:1100px}
+section{display:none}
+section.on{display:block}
+table{width:100%;border-collapse:collapse;margin:10px 0 22px;font-size:13px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#1c2030;color:var(--dim);font-weight:500;font-size:12px}
+td input{width:100%;background:transparent;border:0;color:var(--fg);font:inherit;padding:2px}
+td input:focus{outline:1px solid var(--acc);border-radius:4px}
+td input.ph{color:var(--warn)}
+td input.ph::placeholder{color:var(--warn);opacity:.75}
+h2{font-size:14px;margin:22px 0 6px;color:var(--fg)}
+p.note{color:var(--dim);font-size:12px;margin:4px 0 0}
+.bar{display:flex;gap:10px;align-items:center;margin:14px 0}
+button.act{background:var(--acc);border:0;color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px}
+pre{background:#12141c;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:12px;max-height:420px}
+.bar-track{height:8px;background:#1c2030;border-radius:4px;overflow:hidden;width:200px}
+.bar-fill{height:100%;background:var(--acc);width:0}
+.legend{color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>技能迁移看板 · C3C 双人协作</h1>
+    <div class="sub">组：jiaxingwen-<span id="gname">待补</span>　·　数据存本机浏览器，不上传</div>
+  </div>
+  <div class="badge" id="badge">待补 0 项</div>
+</header>
+<nav>
+  <button class="on" data-t="t1">教学交换表</button>
+  <button data-t="t2">会话进度</button>
+  <button data-t="t3">前后对比</button>
+  <button data-t="t4">证据索引</button>
+</nav>
+<main>
+<section id="t1" class="on">
+  <h2>谁教谁什么</h2>
+  <p class="note">黄色占位格 = 未填。两行都填满，「双向」才成立。</p>
+  <table><thead><tr><th style="width:90px">方向</th><th>教的人</th><th>学的人</th><th>教什么（可验证）</th><th>验收产出</th></tr></thead>
+  <tbody id="t1body"></tbody></table>
+  <h2>不可独立完成性</h2>
+  <p class="note">每人一句：没有对方，我会缺什么判断力、会产出什么缺陷。</p>
+  <table><thead><tr><th style="width:140px">视角</th><th>缺什么</th></tr></thead><tbody id="t1b2"></tbody></table>
+</section>
+
+<section id="t2">
+  <h2>教学会话进度</h2>
+  <p class="note">勾选后自动计入完成度。未勾的会话不计入「已发生教学」次数。</p>
+  <div class="bar">
+    <div class="bar-track"><div class="bar-fill" id="fill"></div></div>
+    <span class="legend" id="fillTxt">0 / 0</span>
+  </div>
+  <table><thead><tr><th style="width:44px">✓</th><th style="width:70px">#</th><th>方向</th><th>时间</th><th>留痕</th><th>可验证产出</th><th>对方卡点</th></tr></thead>
+  <tbody id="t2body"></tbody></table>
+  <div class="bar">
+    <button class="act" id="addS">+ 增加一次会话</button>
+    <button class="ghost" id="exportBtn">导出 Markdown</button>
+  </div>
+  <pre id="out" hidden></pre>
+</section>
+
+<section id="t3">
+  <h2>能力前后对比</h2>
+  <p class="note">自评 1–5；每项必须跟一条客观依据，否则不计入。差额 = 后 − 前。</p>
+  <table><thead><tr><th>技能项</th><th style="width:70px">学之前</th><th style="width:70px">学之后</th><th style="width:60px">差额</th><th>客观依据</th></tr></thead>
+  <tbody id="t3body"></tbody></table>
+</section>
+
+<section id="t4">
+  <h2>证据索引</h2>
+  <p class="note">每行必须指向一个真实存在的文件或链接；空着就是空着，不要写"见群聊"。</p>
+  <table><thead><tr><th>内容</th><th>位置</th><th>状态</th></tr></thead><tbody id="t4body"></tbody></table>
+</section>
+</main>
+
+<script>
+const KEY='c3c_skill_transfer_board_v1';
+const seed={
+  gname:'⚠️待补',
+  t1:[
+    ['第1次 A→B','贾静文','⚠️待补搭档','⚠️待补：教什么工具、达到什么可验证结果','⚠️待补'],
+    ['第2次 B→A','⚠️待补搭档','贾静文','⚠️待补：教什么方法、达到什么可验证结果','⚠️待补']
+  ],
+  t1b:[
+    ['没有搭档B，我缺','⚠️待补：缺什么判断力 / 会产出什么缺陷'],
+    ['没有我，搭档缺','⚠️待补：缺什么实现能力 / 交付不了什么']
+  ],
+  t2:[
+    [false,'1','A→B','⚠️待补','⚠️待补','⚠️待补','⚠️待补'],
+    [false,'2','B→A','⚠️待补','⚠️待补','⚠️待补','⚠️待补']
+  ],
+  t3:[
+    ['⚠️待补：搭档教的技能','1','','','⚠️待补'],
+    ['该领域术语判断力','2','','','⚠️待补'],
+    ['该领域验收标准','1','','','⚠️待补']
+  ],
+  t4:[
+    ['协作方案与双画像','jiaxingwen-C3C_协作记录.md','已完成'],
+    ['教学记录','jiaxingwen-C3C_教学记录.md','⚠️待补真实会话'],
+    ['我的学习笔记','jiaxingwen-C3C_学习笔记_贾静文.md','部分完成'],
+    ['搭档学习笔记','jiaxingwen-C3C_学习笔记_搭档.md','⚠️待补'],
+    ['联合成果','jiaxingwen-C3C_联合成果.md + 联合成果/','已完成'],
+    ['前后对比','jiaxingwen-C3C_前后对比.md','⚠️待补实测'],
+    ['AAR','jiaxingwen-C3C_AAR.md','部分完成'],
+    ['AI日志','jiaxingwen-C3C_AI日志.md','已完成（本人侧）']
+  ]
+};
+let D=load();
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):JSON.parse(JSON.stringify(seed))}catch(e){return JSON.parse(JSON.stringify(seed))}}
+function save(){localStorage.setItem(KEY,JSON.stringify(D));count()}
+function isPH(v){return typeof v==='string'&&(v.includes('待补')||v.trim()==='')}
+
+function cell(td,v,onIn){
+  const i=document.createElement('input');
+  i.value=v; if(isPH(v))i.classList.add('ph');
+  i.addEventListener('input',()=>{i.classList.toggle('ph',isPH(i.value));onIn(i.value)});
+  td.appendChild(i); return td;
+}
+function render(){
+  const t1=document.getElementById('t1body');t1.innerHTML='';
+  D.t1.forEach((row,ri)=>{const tr=document.createElement('tr');
+    row.forEach((v,ci)=>{const td=document.createElement('td');
+      if(ci===0){td.textContent=v;}else{cell(td,v,nv=>{D.t1[ri][ci]=nv;save()});}
+      tr.appendChild(td)});t1.appendChild(tr)});
+
+  const b=document.getElementById('t1b2');b.innerHTML='';
+  D.t1b.forEach((row,ri)=>{const tr=document.createElement('tr');
+    row.forEach((v,ci)=>{const td=document.createElement('td');
+      if(ci===0){td.textContent=v}else{cell(td,v,nv=>{D.t1b[ri][1]=nv;save()})}
+      tr.appendChild(td)});b.appendChild(tr)});
+
+  const t2=document.getElementById('t2body');t2.innerHTML='';
+  D.t2.forEach((row,ri)=>{const tr=document.createElement('tr');
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!row[0];
+    cb.addEventListener('change',()=>{D.t2[ri][0]=cb.checked;save()});
+    const tdc=document.createElement('td');tdc.appendChild(cb);tr.appendChild(tdc);
+    for(let ci=1;ci<7;ci++){const td=document.createElement('td');
+      if(ci===1){td.textContent=row[1]}else{cell(td,row[ci],nv=>{D.t2[ri][ci]=nv;save()})}
+      tr.appendChild(td)}
+    t2.appendChild(tr)});
+
+  const t3=document.getElementById('t3body');t3.innerHTML='';
+  D.t3.forEach((row,ri)=>{const tr=document.createElement('tr');
+    for(let ci=0;ci<5;ci++){const td=document.createElement('td');
+      if(ci===3){const a=parseFloat(row[1]),z=parseFloat(row[2]);
+        td.textContent=(!isNaN(a)&&!isNaN(z))?('+'+(z-a)):'—';
+      } else if(ci===1||ci===2){
+        const i=document.createElement('input');i.type='number';i.min=1;i.max=5;i.value=row[ci];
+        i.addEventListener('input',()=>{D.t3[ri][ci]=i.value;save();render()});
+        td.appendChild(i);
+      } else {cell(td,row[ci],nv=>{D.t3[ri][ci]=nv;save()})}
+      tr.appendChild(td)}
+    t3.appendChild(tr)});
+
+  const t4=document.getElementById('t4body');t4.innerHTML='';
+  D.t4.forEach((row,ri)=>{const tr=document.createElement('tr');
+    row.forEach((v,ci)=>{const td=document.createElement('td');
+      cell(td,v,nv=>{D.t4[ri][ci]=nv;save()});tr.appendChild(td)});
+    t4.appendChild(tr)});
+
+  const done=D.t2.filter(r=>r[0]).length;
+  document.getElementById('fill').style.width=(D.t2.length?done/D.t2.length*100:0)+'%';
+  document.getElementById('fillTxt').textContent=done+' / '+D.t2.length;
+  document.getElementById('gname').textContent=D.gname;
+  count();
+}
+function count(){
+  let n=0;
+  const walk=a=>a.forEach(r=>r.forEach(v=>{if(isPH(v))n++}));
+  walk(D.t1);walk(D.t1b);D.t2.forEach(r=>r.slice(2).forEach(v=>{if(isPH(v))n++}));
+  walk(D.t3);walk(D.t4); if(isPH(D.gname))n++;
+  const b=document.getElementById('badge');
+  b.textContent=n?('待补 '+n+' 项'):'全部填满';
+  b.classList.toggle('done',n===0);
+}
+document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('on'));
+  btn.classList.add('on');document.getElementById(btn.dataset.t).classList.add('on');
+}));
+document.getElementById('addS').addEventListener('click',()=>{
+  D.t2.push([false,String(D.t2.length+1),'⚠️待补','⚠️待补','⚠️待补','⚠️待补','⚠️待补']);save();render()});
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  let m='# C3C 技能迁移看板导出\n\n## 教学交换表\n\n| 方向 | 教的人 | 学的人 | 教什么 | 验收产出 |\n|---|---|---|---|---|\n';
+  D.t1.forEach(r=>m+='| '+r.join(' | ')+' |\n');
+  m+='\n## 会话进度\n\n| # | 方向 | 时间 | 留痕 | 产出 | 卡点 | 已发生 |\n|---|---|---|---|---|---|---|\n';
+  D.t2.forEach(r=>m+='| '+r[1]+' | '+r[2]+' | '+r[3]+' | '+r[4]+' | '+r[5]+' | '+r[6]+' | '+(r[0]?'是':'否')+' |\n');
+  m+='\n## 前后对比\n\n| 技能项 | 之前 | 之后 | 差额 | 依据 |\n|---|---|---|---|---|\n';
+  D.t3.forEach(r=>{const a=parseFloat(r[1]),z=parseFloat(r[2]);
+    m+='| '+r[0]+' | '+r[1]+' | '+r[2]+' | '+((!isNaN(a)&&!isNaN(z))?(z-a):'—')+' | '+r[4]+' |\n'});
+  const out=document.getElementById('out');out.hidden=false;out.textContent=m;
+});
+render();
+</script>
+</body>
+</html>
